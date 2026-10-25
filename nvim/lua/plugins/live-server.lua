@@ -1,28 +1,33 @@
--- Plugin: live-server.nvim
--- Description: Pure-Lua local web server with live-reload for HTML, CSS, and JS.
--- Keybinds: <leader>lp (Start live server), <leader>ls (Stop live server), <leader>lo (Open in browser)
+-- Plugin: kitehost.nvim (formerly live-server.nvim)
+-- Description: Pure-Lua local web server with SSE live-reload for HTML, CSS, and JS.
+-- Keybinds: <leader>lp (Start preview), <leader>ls (Stop preview), <leader>lo (Open in browser), <leader>li (Status)
 
 return {
-  "selimacerbas/live-server.nvim",
-  cmd = { "LiveServerStart", "LiveServerStop", "LiveServerOpen", "LiveServerStatus" },
+  "selimacerbas/kitehost.nvim",
+  cmd = { "KiteHost", "LiveServerStart", "LiveServerStop", "LiveServerOpen", "LiveServerStatus" },
   ft = { "html", "htmldjango", "css", "javascript", "typescript" },
   keys = {
     {
       "<leader>lp",
-      "<cmd>LiveServerStart<cr>",
-      desc = "LiveServer: Start Preview",
+      "<cmd>KiteHost start<cr>",
+      desc = "KiteHost: Start Preview",
       ft = { "html", "htmldjango" },
     },
     {
       "<leader>ls",
-      "<cmd>LiveServerStop<cr>",
-      desc = "LiveServer: Stop Preview",
+      "<cmd>KiteHost stop<cr>",
+      desc = "KiteHost: Stop Preview",
       ft = { "html", "htmldjango" },
     },
     {
       "<leader>lo",
-      "<cmd>LiveServerOpen<cr>",
-      desc = "LiveServer: Open in Browser",
+      "<cmd>KiteHost open<cr>",
+      desc = "KiteHost: Open in Browser",
+    },
+    {
+      "<leader>li",
+      "<cmd>KiteHost status<cr>",
+      desc = "KiteHost: Server Status",
     },
   },
   opts = {
@@ -30,6 +35,6 @@ return {
     open_on_start = true,
   },
   config = function(_, opts)
-    require("live_server").setup(opts)
+    require("kitehost").setup(opts)
   end,
 }

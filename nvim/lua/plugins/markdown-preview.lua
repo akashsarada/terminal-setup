@@ -1,46 +1,28 @@
--- Plugin: markdown-preview.nvim
+-- Plugin: mdkite.nvim (formerly markdown-preview.nvim)
 -- Description: Zero-dependency live markdown preview in default browser with first-class interactive Mermaid diagrams and LaTeX support.
--- Keybinds: <leader>lp / <leader>mp (Preview), <leader>ls / <leader>ms (Stop preview), <leader>lr / <leader>mr (Refresh preview)
+-- Keybinds: <leader>mp (Preview), <leader>ms (Stop preview), <leader>mr (Refresh preview)
 
 return {
-  "selimacerbas/markdown-preview.nvim",
-  dependencies = { "selimacerbas/live-server.nvim" },
-  cmd = { "MarkdownPreview", "MarkdownPreviewStop", "MarkdownPreviewRefresh" },
+  "selimacerbas/mdkite.nvim",
+  dependencies = { "selimacerbas/kitehost.nvim" },
+  cmd = { "MdKite", "MarkdownPreview", "MarkdownPreviewStop", "MarkdownPreviewRefresh" },
   ft = { "markdown", "mermaid" },
   keys = {
     {
-      "<leader>lp",
-      "<cmd>MarkdownPreview<cr>",
-      desc = "Markdown: Live Preview (Mermaid/Math)",
-      ft = { "markdown", "mermaid" },
-    },
-    {
-      "<leader>ls",
-      "<cmd>MarkdownPreviewStop<cr>",
-      desc = "Markdown: Stop Preview",
-      ft = { "markdown", "mermaid" },
-    },
-    {
-      "<leader>lr",
-      "<cmd>MarkdownPreviewRefresh<cr>",
-      desc = "Markdown: Refresh Preview",
-      ft = { "markdown", "mermaid" },
-    },
-    {
       "<leader>mp",
-      "<cmd>MarkdownPreview<cr>",
+      "<cmd>MdKite start<cr>",
       desc = "Markdown: Live Preview (Mermaid/Math)",
       ft = { "markdown", "mermaid" },
     },
     {
       "<leader>ms",
-      "<cmd>MarkdownPreviewStop<cr>",
+      "<cmd>MdKite stop<cr>",
       desc = "Markdown: Stop Preview",
       ft = { "markdown", "mermaid" },
     },
     {
       "<leader>mr",
-      "<cmd>MarkdownPreviewRefresh<cr>",
+      "<cmd>MdKite refresh<cr>",
       desc = "Markdown: Refresh Preview",
       ft = { "markdown", "mermaid" },
     },
@@ -54,6 +36,6 @@ return {
     browser = vim.fn.has("wsl") == 1 and { "cmd.exe", "/c", "start", '""' } or nil,
   },
   config = function(_, opts)
-    require("markdown_preview").setup(opts)
+    require("mdkite").setup(opts)
   end,
 }
