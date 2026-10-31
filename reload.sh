@@ -118,7 +118,7 @@ if [ "$HARD_RELOAD" = true ]; then
   fi
 else
   echo "🧠 Performing smart reload for nvim configs..."
-  mkdir -p ~/.config/nvim/lua/plugins ~/.config/nvim/lua/vim-options ~/.config/nvim/spell
+  mkdir -p ~/.config/nvim/lua/plugins ~/.config/nvim/lua/vim-options ~/.config/nvim/spell ~/.local/share/jupyter/runtime
 
   for file in init.lua lazy-lock.json; do
     if [ -f "$SCRIPT_DIR/nvim/$file" ]; then

@@ -33,6 +33,11 @@ return {
       vim.g.molten_wrap_output = true
       vim.g.molten_virt_text_output = true
       vim.g.molten_virt_lines_off_by_1 = true
+
+      local runtime_dir = vim.fn.expand("~/.local/share/jupyter/runtime")
+      if vim.fn.isdirectory(runtime_dir) == 0 then
+        vim.fn.mkdir(runtime_dir, "p")
+      end
     end,
   },
 
