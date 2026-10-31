@@ -24,20 +24,8 @@ return {
   {
     "benlubas/molten-nvim",
     version = "^1.0.0",
+    lazy = false,
     build = ":UpdateRemotePlugins",
-    cmd = {
-      "MoltenInit",
-      "MoltenDeinit",
-      "MoltenInterrupt",
-      "MoltenRestart",
-      "MoltenEvaluateOperator",
-      "MoltenEvaluateLine",
-      "MoltenEvaluateVisual",
-      "MoltenReevaluateCell",
-      "MoltenEnterOutput",
-      "MoltenHideOutput",
-      "MoltenDelete",
-    },
     init = function()
       vim.g.molten_image_provider = "none"
       vim.g.molten_output_win_max_height = 20
