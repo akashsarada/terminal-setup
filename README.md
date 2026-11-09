@@ -40,6 +40,7 @@ The `ai/` directory provides unified instruction sets and structured execution p
 - Delegation Core (`ai/delegation/`): Working-set rules and sentinel briefs (`[WORKER-BRIEF v1]`) for subagent dispatch.
 - Systematic Debugging (`ai/debugging/`): 4-step root-cause reproduction, isolation, minimal fix, and regression verification protocol.
 - Humanizer (`ai/humanizer/`): On-demand skill stripping machine writing tropes and buzzwords from documentation and PR summaries.
+- Security Audit (`ai/security-audit/`): Defensive 6-phase vulnerability audit pipeline with deterministic coverage ledger, adversarial candidate verification, and validated structured findings.
 - Ponytail Heuristics: Simplicity ladder and anti-overengineering checks integrated directly into `worker-standard`, `reviewer`, and code conventions.
 
 ### AI Prerequisites
@@ -83,4 +84,5 @@ The reload script:
 - [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail): Simplicity ladder and anti-overengineering heuristic ("the best code is the code you never wrote") integrated into implementation and review workflows.
 - [obra/superpowers](https://github.com/obra/superpowers): Systematic debugging methodology adapted for `ai/debugging/`.
 - [blader/humanizer](https://github.com/blader/humanizer): Behavioral rules for detecting and eliminating AI writing tropes adapted for `ai/humanizer/`.
+- [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill): Coverage-led vulnerability hunting, adversarial validation, and structured audit reporting methodology adapted for `ai/security-audit/`.
 

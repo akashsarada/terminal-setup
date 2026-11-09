@@ -41,6 +41,7 @@ Choose between three execution modes based on task scope:
 Specialized Skills:
 - `debugging`: Systematic 4-step defect triage (reproduce with test -> isolate root cause -> minimal fix -> regression verify).
 - `humanizer`: Strips AI writing tropes, buzzwords, and formulaic phrasing from documentation, PR descriptions, and commit summaries.
+- `security-audit`: Defensive, coverage-led vulnerability hunting, candidate verification, structured findings, and neutral reporting.
 
 ---
 
