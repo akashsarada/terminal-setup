@@ -2,6 +2,62 @@
 -- Description: Interactive Jupyter execution in Neovim with zero buffer corruption,
 --              native LSP compatibility, and automatic .ipynb <-> .py percent conversion.
 
+-- Bypass NotebookNavigator's run_all_cells / run_cells_below, which omit cell_marker for molten.
+local function run_molten_cells(from_cursor)
+  local ok, kernels = pcall(vim.fn.MoltenRunningKernels, true)
+  if not ok or type(kernels) ~= "table" or #kernels == 0 then
+    vim.cmd("MoltenInit")
+    return
+  end
+
+  local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+  local total = #lines
+  if total == 0 then
+    return
+  end
+
+  local cursor_line = from_cursor and vim.api.nvim_win_get_cursor(0)[1] or 1
+  local cells = {}
+  local cell_start = 1
+  local is_code = true
+
+  local function flush_cell(cell_end)
+    if not is_code or cell_end < cell_start then
+      return
+    end
+    local s, e = cell_start, cell_end
+    while s <= e and lines[s]:match("^%s*$") do
+      s = s + 1
+    end
+    while e >= s and lines[e]:match("^%s*$") do
+      e = e - 1
+    end
+    if s > e or e < cursor_line then
+      return
+    end
+    for i = s, e do
+      if not lines[i]:match("^%s*$") and not lines[i]:match("^%s*#") then
+        table.insert(cells, { start_line = s, end_line = e })
+        return
+      end
+    end
+  end
+
+  for i, line in ipairs(lines) do
+    if line:match("^# %%%%") then
+      flush_cell(i - 1)
+      cell_start = i + 1
+      is_code = not (line:match("%[markdown%]") or line:match("%[raw%]"))
+    end
+  end
+  flush_cell(total)
+
+  for _, cell in ipairs(cells) do
+    local end_col = #lines[cell.end_line] + 1
+    vim.fn.MoltenEvaluateRange(cell.start_line, cell.end_line, 1, end_col)
+  end
+end
+
 return {
   {
     "goerz/jupytext.nvim",
@@ -112,14 +168,14 @@ return {
       {
         "<leader>nR",
         function()
-          require("notebook-navigator").run_all_cells()
+          run_molten_cells(false)
         end,
         desc = "Notebook: Run all cells",
       },
       {
         "<leader>nB",
         function()
-          require("notebook-navigator").run_cells_below()
+          run_molten_cells(true)
         end,
         desc = "Notebook: Run cells below",
       },

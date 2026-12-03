@@ -63,7 +63,7 @@ sync_antigravity() {
   cp "$script_dir/ai/digital-team/workflow.md" "$HOME/.gemini/digital-team.md"
   cp "$script_dir/ai/debugging/workflow.md" "$HOME/.gemini/debugging.md"
   cp "$script_dir/ai/delegation/SKILL.md" "$HOME/.gemini/skills/delegation-core/SKILL.md"
-  cp "$script_dir/ai/digital-team/SKILL.md" "$HOME/.gemini/skills/digital-team/SKILL.md"
+  cp -r "$script_dir/ai/digital-team/"* "$HOME/.gemini/skills/digital-team/"
   cp "$script_dir/ai/debugging/SKILL.md" "$HOME/.gemini/skills/debugging/SKILL.md"
   cp "$script_dir/ai/humanizer/SKILL.md" "$HOME/.gemini/skills/humanizer/SKILL.md"
   cp -r "$script_dir/ai/security-audit/"* "$HOME/.gemini/skills/security-audit/"
@@ -102,3 +102,8 @@ sync_ai_configs() {
     echo "⏩ Skipped ~/.gemini/ (antigravity not selected/installed)"
   fi
 }
+
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+  sync_ai_configs "$SCRIPT_DIR" "$@"
+fi

@@ -7,7 +7,7 @@ tools:
   - list_dir
 subagent: true
 mainAgent: true
-model: flash
+model: pro
 commandExecutionPolicy: sandbox
 ---
 

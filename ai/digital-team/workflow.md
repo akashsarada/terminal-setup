@@ -44,7 +44,10 @@ Runtime-agnostic orchestrator policy for autonomous, phased feature delivery wit
 
 ## Orchestrator Rules by Stage
 
+- **When to Use (Scope Guard):** Reserve `digital-team` for multi-component features that benefit from decoupled TDD, adversarial plan challenge, and independent read-only review. For single-file edits, minor bug fixes, or quick refactors, use the runtime's default single-session or built-in planner/executor mode instead.
 - **Asynchronous Execution & No Polling:** Subagents and background tasks automatically deliver notifications upon completion. Never run polling loops or check status repeatedly — simply stop calling tools and wait for the system to resume.
+- **Worktree Isolation for Parallel Workers:** When spawning multiple concurrent workers in Phase 3a or 3b that modify files, isolate each worker in its own Git worktree if the runtime supports it (e.g., Antigravity `workspace="share"`, Claude Code `isolation: worktree`, Codex worktrees) and reconcile branches before Step 4.
+- **Structured Verdicts:** `challenger` and `reviewer` verdicts (`PLAN-APPROVED`, `APPROVE`, `NEEDS-CHANGES`) must be returned in a deterministic format—JSON matching a schema when the runtime supports structured outputs, or the exact key-value templates below.
 
 ### Step 1: Feature Planning
 - Spawn one planner per requested feature using `worker-standard`.
@@ -164,3 +167,11 @@ Expected output:
   - Findings: numbered list of (blocking | non-blocking), file:line, issue, suggested fix
 Constraints: READ-ONLY. Do not edit, create, or delete any files.
 ```
+
+---
+
+## Runtime Adapters
+
+This file is the runtime-agnostic policy contract. Optional runtime-specific adapters in `ai/digital-team/adapters/` execute the same 5-step lifecycle using native orchestration primitives:
+
+- **Antigravity:** `adapters/antigravity_workflow.py` executes the pipeline via `run_workflow` with enforced `for` loops (default `max_cycles=2`), JSON-schema verdicts, stateless per-cycle `challenger`/`reviewer` agents, pre-executed verification commands outside reviewer context, optional `targeted_test_command` for fast inner loops, and `workspace="share"` isolation for parallel workers.
