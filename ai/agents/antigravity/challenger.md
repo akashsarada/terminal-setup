@@ -2,9 +2,8 @@
 name: challenger
 description: Critical reviewer and adversary that questions assumptions, stress-tests plans, hunts for simpler implementation alternatives or robust libraries, and identifies edge cases (tier=reviewer).
 tools:
-  - view_file
-  - grep_search
-  - list_dir
+  - read_file
+  - run_command
 subagent: true
 mainAgent: true
 model: pro

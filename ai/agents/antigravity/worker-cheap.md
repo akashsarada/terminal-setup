@@ -2,11 +2,9 @@
 name: worker-cheap
 description: Read-only worker for search, log parsing, and file extraction (tier=cheap).
 tools:
-  - view_file
-  - grep_search
-  - list_dir
+  - read_file
+  - run_command
   - search_web
-  - read_url_content
 subagent: true
 mainAgent: false
 model: flash_lite

@@ -42,6 +42,7 @@ Specialized Skills:
 - `debugging`: Systematic 4-step defect triage (reproduce with test -> isolate root cause -> minimal fix -> regression verify).
 - `humanizer`: Strips AI writing tropes, buzzwords, and formulaic phrasing from documentation, PR descriptions, and commit summaries.
 - `security-audit`: Defensive, coverage-led vulnerability hunting, candidate verification, structured findings, and neutral reporting.
+- `session-record-recall`: Cross-session and post-compaction history lookup via `session-recall` MCP tools (`search_record`, `read_record`, `what_followed`, `find_command`).
 
 ---
 

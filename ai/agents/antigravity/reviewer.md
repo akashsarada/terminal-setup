@@ -2,10 +2,9 @@
 name: reviewer
 description: Verification worker for correctness-critical review, diff audits, and test running (tier=reviewer).
 tools:
-  - view_file
-  - grep_search
-  - list_dir
+  - read_file
   - run_command
+  - manage_task
 subagent: true
 mainAgent: true
 model: pro

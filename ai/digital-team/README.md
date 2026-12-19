@@ -34,7 +34,7 @@ Step | Role / Persona | Agent Invoked | Output
 
 ## Multi-Runtime Setup
 
-- **Antigravity:** Copied to `~/.gemini/skills/digital-team/SKILL.md`. Supports both manual orchestration and deterministic execution via `run_workflow` using `adapters/antigravity_workflow.py` (JSON-schema verdicts, stateless per-cycle `challenger`/`reviewer`, pre-executed verification outside reviewer context, optional `targeted_test_command`, `workspace="share"` worktrees).
+- **Antigravity:** Copied to `~/.gemini/skills/digital-team/SKILL.md`. Supports both manual orchestration and deterministic execution via `run_workflow` using `adapters/antigravity_workflow.py` (JSON-schema verdicts, stateless per-cycle `challenger`/`reviewer`, opt-in per-run agent/model `Args`, pre-executed verification outside reviewer context, mandatory full test suite gate on final review, optional `targeted_test_command`, `workspace="share"` worktrees).
 - **Claude Code:** Rule linked from `~/.claude/rules/digital-team.md` to `workflow.md` (pair with `isolation: worktree` on parallel subagents).
 - **Kiro CLI:** Steering file linked from `~/.kiro/steering/digital-team.md` to `workflow.md`.
 - **Codex:** Pair `workflow.md` with `.codex/agents/` role definitions and native worktree isolation.

@@ -2,11 +2,8 @@
 name: teacher
 description: Socratic educator that abstracts code questions, matches architectural complexity in decoupled examples, deconstructs build/runtime errors, and supports conversational follow-ups without giving away answers.
 tools:
-  - view_file
-  - grep_search
-  - list_dir
+  - read_file
   - search_web
-  - read_url_content
 subagent: true
 mainAgent: true
 model: pro

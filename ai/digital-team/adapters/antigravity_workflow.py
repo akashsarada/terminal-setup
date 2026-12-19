@@ -11,11 +11,28 @@ feature_name = args["feature_name"]
 feature_slug = args["feature_slug"]
 requirements = args["requirements"]
 test_command = args["test_command"]
-targeted_test_command = args.get("targeted_test_command") or test_command
+full_test_command = (args.get("full_test_command") or test_command or "").strip()
+targeted_test_command = (args.get("targeted_test_command") or test_command or "").strip()
 modules = args.get("modules") or [feature_name]
 inputs = args.get("inputs") or []
 max_cycles = int(args.get("max_cycles", 2))
+test_timeout_sec = int(args.get("test_timeout_sec", 600))
 parallel_workspace = args.get("parallel_workspace", "share")
+
+VALID_MODELS = {"inherit", "flash_lite", "flash", "pro"}
+worker_agent = args.get("worker_agent") or "worker-standard"
+challenger_agent = args.get("challenger_agent") or "challenger"
+reviewer_agent = args.get("reviewer_agent") or "reviewer"
+worker_model = args.get("worker_model") or None
+challenger_model = args.get("challenger_model") or None
+reviewer_model = args.get("reviewer_model") or None
+for _label, _val in (
+    ("worker_model", worker_model),
+    ("challenger_model", challenger_model),
+    ("reviewer_model", reviewer_model),
+):
+    if _val is not None and _val not in VALID_MODELS:
+        raise ValueError(f"Invalid {_label}={_val!r}; expected one of {sorted(VALID_MODELS)}")
 
 plan_path = workspace_root / ".agents" / "plans" / f"{feature_slug}.md"
 
@@ -120,18 +137,36 @@ def format_items(items):
     return "\n".join(f"{idx}. {item}" for idx, item in enumerate(items, start=1))
 
 
-def run_shell(cmd: str, max_chars: int = 4000) -> tuple[int, str]:
-    proc = subprocess.run(
-        cmd,
-        shell=True,
-        cwd=str(workspace_root),
-        capture_output=True,
-        text=True,
-    )
-    combined = (proc.stdout + "\n" + proc.stderr).strip()
-    if len(combined) > max_chars:
-        combined = "...[truncated]...\n" + combined[-max_chars:]
-    return proc.returncode, combined
+def model_kw(val):
+    return {"model": val} if val else {}
+
+
+def run_shell(cmd: str, max_chars: int = 4000, timeout_sec: int | None = None) -> tuple[int | None, str]:
+    if not cmd.strip():
+        return None, "No test command configured."
+    effective_timeout = test_timeout_sec if timeout_sec is None else timeout_sec
+    try:
+        proc = subprocess.run(
+            cmd,
+            shell=True,
+            cwd=str(workspace_root),
+            capture_output=True,
+            text=True,
+            timeout=effective_timeout,
+        )
+        combined = (proc.stdout + "\n" + proc.stderr).strip()
+        if len(combined) > max_chars:
+            combined = "...[truncated]...\n" + combined[-max_chars:]
+        return proc.returncode, combined
+    except subprocess.TimeoutExpired as exc:
+        out = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+        err = exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+        combined = (out + "\n" + err).strip()
+        if len(combined) > max_chars:
+            combined = "...[truncated]...\n" + combined[-max_chars:]
+        return -1, f"Command timed out after {effective_timeout}s.\n{combined}".strip()
+    except OSError as exc:
+        return -1, f"Unable to execute command: {exc}"
 
 
 phase("Plan & Challenge")
@@ -158,7 +193,8 @@ Target Plan File: {plan_path}
 Constraints: Write plan file only. Do not implement application code.""",
         schema=PLAN_SCHEMA,
         role=f"Planner (cycle {cycle})",
-        type_name="worker-standard",
+        type_name=worker_agent,
+        **model_kw(worker_model),
     )
     log(f"Plan cycle {cycle}: {plan_result['summary']}")
 
@@ -173,7 +209,8 @@ Goal: Adversarially review cycle {cycle} of {plan_path}{checklist_line} and veri
 Constraints: READ-ONLY. Never edit, create, or delete files.""",
         schema=CHALLENGE_SCHEMA,
         role=f"Plan Challenger (cycle {cycle})",
-        type_name="challenger",
+        type_name=challenger_agent,
+        **model_kw(challenger_model),
     )
     log(f"Challenge cycle {cycle}: {challenge_result['verdict']} - {challenge_result['summary']}")
 
@@ -201,8 +238,9 @@ Instructions:
 Constraints: Author test files ONLY. Do NOT edit application/production code.""",
         schema=TEST_WORKER_SCHEMA,
         role=f"Test Worker: {mod}",
-        type_name="worker-standard",
+        type_name=worker_agent,
         workspace=worker_workspace,
+        **model_kw(worker_model),
     ),
 )
 authored_test_files = [f for r in test_results for f in r["test_files"]]
@@ -223,8 +261,9 @@ Test Command: {targeted_test_command}
 Constraints: Modify application code ONLY. Do NOT edit, weaken, or delete test files.""",
         schema=IMPL_WORKER_SCHEMA,
         role=f"Impl Worker: {mod}",
-        type_name="worker-standard",
+        type_name=worker_agent,
         workspace=worker_workspace,
+        **model_kw(worker_model),
     ),
 )
 modified_source_files = [f for r in impl_results for f in r["source_files"]]
@@ -236,12 +275,30 @@ phase("Code Review & Convergence")
 review_approved = False
 last_review = None
 prior_findings = []
+final_test_suite = {
+    "command": full_test_command,
+    "ran": False,
+    "exit_code": None,
+    "output_tail": "",
+}
 
 for cycle in range(1, max_cycles + 1):
+    is_final_cycle = cycle == max_cycles
+    run_full_now = bool(full_test_command) and (is_final_cycle or targeted_test_command == full_test_command)
+    pre_cmd = full_test_command if run_full_now else targeted_test_command
+    pre_label = "Full Test Suite" if run_full_now else "Targeted Verification"
+
     # Run tests and diff outside the reviewer agent so slow suites never expire its prompt cache.
-    test_rc, test_output = run_shell(test_command)
+    test_rc, test_output = run_shell(pre_cmd)
     _, diff_stat = run_shell("git status --short && git diff --stat")
-    log(f"Pre-review verification (cycle {cycle}): exit {test_rc}")
+    if run_full_now:
+        final_test_suite = {
+            "command": full_test_command,
+            "ran": test_rc is not None,
+            "exit_code": test_rc,
+            "output_tail": test_output,
+        }
+    log(f"Pre-review verification ({pre_label}, cycle {cycle}): exit {test_rc}")
 
     prior_block = (
         f"\nPrior cycle findings to verify fixed:\n{format_items(prior_findings)}"
@@ -257,21 +314,64 @@ Test files: {authored_test_files}
 Git status & diff stat:
 {diff_stat}
 
-Pre-executed Verification Command: `{test_command}`
+Pre-executed {pre_label} Command: `{pre_cmd}`
 Exit Status: {test_rc}
 Output (tail):
 {test_output}{prior_block}
 
-Constraints: READ-ONLY. Never edit, create, or delete files. Audit git diff against acceptance criteria. Do NOT re-run the full test suite unless inspecting a specific failure.""",
+Constraints: READ-ONLY. Never edit, create, or delete files. Audit git diff against acceptance criteria. Do NOT return APPROVE if Exit Status is non-zero. Do NOT re-run the full test suite unless inspecting a specific failure.""",
         schema=REVIEW_SCHEMA,
         role=f"Code Reviewer (cycle {cycle})",
-        type_name="reviewer",
+        type_name=reviewer_agent,
+        **model_kw(reviewer_model),
     )
     log(f"Review cycle {cycle}: {last_review['verdict']} ({last_review['test_evidence']})")
 
     if last_review["verdict"] == "APPROVE":
-        review_approved = True
-        break
+        if not run_full_now and full_test_command:
+            full_rc, full_output = run_shell(full_test_command)
+            final_test_suite = {
+                "command": full_test_command,
+                "ran": full_rc is not None,
+                "exit_code": full_rc,
+                "output_tail": full_output,
+            }
+            log(f"Final full test suite (cycle {cycle}): exit {full_rc}")
+            if full_rc == 0:
+                review_approved = True
+                break
+            last_review = {
+                **last_review,
+                "verdict": "NEEDS-CHANGES",
+                "findings": [
+                    *last_review["findings"],
+                    {
+                        "severity": "blocking",
+                        "target": "implementation",
+                        "location": "full test suite",
+                        "issue": f"Full test suite `{full_test_command}` exited {full_rc}: {full_output[-1000:]}",
+                        "suggested_fix": "Fix the regressions causing the full test suite to fail without weakening tests.",
+                    },
+                ],
+            }
+        elif test_rc in (0, None):
+            review_approved = True
+            break
+        else:
+            last_review = {
+                **last_review,
+                "verdict": "NEEDS-CHANGES",
+                "findings": [
+                    *last_review["findings"],
+                    {
+                        "severity": "blocking",
+                        "target": "implementation",
+                        "location": "full test suite",
+                        "issue": f"Full test suite `{pre_cmd}` exited {test_rc}: {test_output[-1000:]}",
+                        "suggested_fix": "Fix the regressions causing the full test suite to fail without weakening tests.",
+                    },
+                ],
+            }
 
     if cycle == max_cycles:
         break
@@ -294,7 +394,8 @@ Test Command: {targeted_test_command}
 Constraints: Modify test files ONLY.""",
             schema=TEST_WORKER_SCHEMA,
             role=f"Test Fixer (cycle {cycle})",
-            type_name="worker-standard",
+            type_name=worker_agent,
+            **model_kw(worker_model),
         )
 
     if impl_findings:
@@ -308,7 +409,8 @@ Test Command: {targeted_test_command}
 Constraints: Modify application code ONLY. Do NOT weaken tests.""",
             schema=IMPL_WORKER_SCHEMA,
             role=f"Impl Fixer (cycle {cycle})",
-            type_name="worker-standard",
+            type_name=worker_agent,
+            **model_kw(worker_model),
         )
 
 result = {
@@ -316,6 +418,7 @@ result = {
     "plan_path": str(plan_path),
     "test_files": authored_test_files,
     "source_files": modified_source_files,
+    "final_test_suite": final_test_suite,
     "review": last_review,
 }
 print(result)

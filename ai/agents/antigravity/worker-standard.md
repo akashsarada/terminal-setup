@@ -2,12 +2,11 @@
 name: worker-standard
 description: Implementation worker for scoped code changes, bug fixes, and unit tests (tier=standard).
 tools:
-  - view_file
-  - grep_search
-  - list_dir
-  - replace_file_content
-  - write_to_file
+  - read_file
+  - edit_file
+  - write_file
   - run_command
+  - manage_task
 subagent: true
 mainAgent: false
 model: flash
