@@ -28,7 +28,6 @@ else
 fi
 
 echo "✅ Detected OS: $OS"
-read
 
 is_wsl() {
   [ -f /proc/version ] && grep -qi microsoft /proc/version && return 0
@@ -300,45 +299,39 @@ install_codelldb() {
   fi
 }
 
+ensure_pipx() {
+  if command -v pipx &>/dev/null; then
+    return
+  fi
+
+  echo "⚠️  pipx is not available. Installing pipx first..."
+  if [[ "$OS" == "mac" ]]; then
+    brew install pipx
+  elif [[ "$OS" == "fedora" ]]; then
+    sudo dnf install -y pipx
+  else
+    sudo apt install -y pipx
+  fi
+  pipx ensurepath
+}
+
 install_pyright() {
   if [[ "$INSTALL_PYTHON_DEV" != true ]]; then
     return
   fi
-  
+
   echo "📦 Installing Pyright (Python LSP)..."
-  
-  # Check if pyright is available as a command
+
   if command -v pyright &>/dev/null; then
     echo "✅ Pyright already installed — skipping"
     return
   fi
-  
-  # Check if pip3 is available
-  if ! command -v pip3 &>/dev/null; then
-    echo "⚠️  pip3 is not available. Installing pip3 first..."
-    if [[ "$OS" == "mac" ]]; then
-      brew install python3
-    elif [[ "$OS" == "fedora" ]]; then
-      sudo dnf install -y python3-pip
-    else
-      sudo apt install -y python3-pip
-    fi
-  fi
-  
-  echo "Installing Pyright via pip..."
-  if [[ "$OS" == "mac" ]]; then
-    pip3 install pyright
-  else
-    # Use pip3 with sudo if needed, but try user install first
-    if pip3 install --user pyright; then
-      echo "✅ Pyright installed to user directory"
-    else
-      echo "⚠️  User install failed, trying system install..."
-      sudo pip3 install pyright
-    fi
-  fi
-  
-  # Check installation
+
+  ensure_pipx
+
+  echo "Installing Pyright via pipx..."
+  pipx install pyright
+
   if command -v pyright &>/dev/null; then
     echo "✅ Pyright installed successfully"
     pyright --version || echo "Pyright command available"
@@ -356,41 +349,21 @@ install_python_formatters() {
   if [[ "$INSTALL_PYTHON_DEV" != true ]]; then
     return
   fi
-  
+
   echo "📦 Installing Python formatters (black, isort)..."
-  
-  # Check if pip3 is available
-  if ! command -v pip3 &>/dev/null; then
-    echo "⚠️  pip3 is not available. Skipping Python formatters."
-    return
-  fi
-  
-  # Check if black is already installed
-  if pip3 list | grep -i black &>/dev/null; then
-    echo "✅ Black already installed — skipping"
-  else
-    echo "Installing black..."
-    if [[ "$OS" == "mac" ]]; then
-      pip3 install black
+
+  ensure_pipx
+
+  for tool in black isort; do
+    if command -v "$tool" &>/dev/null; then
+      echo "✅ $tool already installed — skipping"
     else
-      pip3 install --user black || sudo pip3 install black
+      echo "Installing $tool via pipx..."
+      pipx install "$tool"
+      echo "✅ $tool installed"
     fi
-    echo "✅ Black installed"
-  fi
-  
-  # Check if isort is already installed
-  if pip3 list | grep -i isort &>/dev/null; then
-    echo "✅ isort already installed — skipping"
-  else
-    echo "Installing isort..."
-    if [[ "$OS" == "mac" ]]; then
-      pip3 install isort
-    else
-      pip3 install --user isort || sudo pip3 install isort
-    fi
-    echo "✅ isort installed"
-  fi
-  
+  done
+
   echo "✅ Python formatters installed"
 }
 
@@ -690,6 +663,7 @@ prompt_sports_notifiers
 prompt_dev_tools
 prompt_ghostty
 echo "⏎ Click enter to proceed with full installation"
+read
 install_common
 install_node
 install_ai_tools
