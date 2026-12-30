@@ -41,6 +41,7 @@ The `ai/` directory provides unified instruction sets and structured execution p
 - Systematic Debugging (`ai/debugging/`): 4-step root-cause reproduction, isolation, minimal fix, and regression verification protocol.
 - Humanizer (`ai/humanizer/`): On-demand skill stripping machine writing tropes and buzzwords from documentation and PR summaries.
 - Security Audit (`ai/security-audit/`): Defensive 6-phase vulnerability audit pipeline with deterministic coverage ledger, adversarial candidate verification, and validated structured findings.
+- Local LLM Serving (`ai/llama-swap/`): `llama-swap` configuration, Docker run instructions, and remote peer pool helper (`add-peer.sh`).
 - Ponytail Heuristics: Simplicity ladder and anti-overengineering checks integrated directly into `worker-standard`, `reviewer`, and code conventions.
 
 ### AI Prerequisites
